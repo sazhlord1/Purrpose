@@ -78,6 +78,16 @@ export function sitemap(today = new Date().toISOString().slice(0, 10)) {
     <changefreq>weekly</changefreq><priority>0.7</priority>
   </url>
   <url>
+    <loc>${SITE}nazi</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq><priority>0.6</priority>
+  </url>
+  <url>
+    <loc>${SITE}nasnas</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq><priority>0.6</priority>
+  </url>
+  <url>
     <loc>${SITE}contact</loc>
     <lastmod>${today}</lastmod>
     <changefreq>monthly</changefreq><priority>0.5</priority>

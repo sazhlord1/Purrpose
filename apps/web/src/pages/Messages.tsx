@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { AppIcon } from '@purrpose/cats';
 import { PURR_WELCOME } from '@purrpose/shared';
 import { DoodleButton, SketchCard, Skeleton } from '../components/ui/index.js';
@@ -25,6 +25,31 @@ function welcome(): { title: string; body: string } {
       { n: num(PURR_WELCOME) },
     ),
   };
+}
+
+// Web addresses in a team message ("purrpose.ir/deliveries", "https://…") become links.
+const LINK_RE = /(https?:\/\/[^\s]+|(?:www\.)?purrpose\.(?:ir|space)(?:\/[^\s]*)?)/gi;
+
+function Linkified({ text }: { text: string }) {
+  const parts = text.split(LINK_RE);
+  return (
+    <>
+      {parts.map((part, i) => {
+        if (i % 2 === 0) return part;
+        // Sentence punctuation right after an address isn't part of it.
+        const [, url = part, tail = ''] = /^(.*?)([.,!?؟،؛:)»"']*)$/.exec(part) ?? [];
+        const href = /^https?:/i.test(url) ? url : `https://${url}`;
+        return (
+          <Fragment key={i}>
+            <a href={href} target="_blank" rel="noopener noreferrer" dir="ltr" className="inbox-link">
+              {url}
+            </a>
+            {tail}
+          </Fragment>
+        );
+      })}
+    </>
+  );
 }
 
 /** Messages: a welcome note and news from the Purrpose team. */
@@ -66,7 +91,9 @@ export function Messages() {
                 <strong>{text.title}</strong>
                 {!m.read && <span className="inbox-new">{t('new')}</span>}
               </div>
-              <p className="inbox-body">{text.body}</p>
+              <p className="inbox-body">
+                <Linkified text={text.body} />
+              </p>
               <span className="muted inbox-date">{fmtDateTime(m.createdAtISO)}</span>
             </article>
           );

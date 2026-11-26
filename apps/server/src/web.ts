@@ -30,9 +30,34 @@ const TYPES: Record<string, string> = {
   '.ogg': 'audio/ogg',
   '.wav': 'audio/wav',
   '.m4a': 'audio/mp4',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
   '.txt': 'text/plain; charset=utf-8',
   '.xml': 'application/xml; charset=utf-8',
 };
+
+/** Sends a file's bytes, honouring a single "Range: bytes=a-b" request (206) like video players expect. */
+async function sendRanged(request: FastifyRequest, reply: FastifyReply, data: Buffer): Promise<void> {
+  reply.header('Accept-Ranges', 'bytes');
+  reply.header('Cache-Control', 'public, max-age=86400');
+  const range = /^bytes=(\d*)-(\d*)$/.exec(String(request.headers.range ?? ''));
+  if (range && (range[1] || range[2])) {
+    let start = range[1] ? Number(range[1]) : data.length - Number(range[2]);
+    let end = range[1] && range[2] ? Number(range[2]) : data.length - 1;
+    start = Math.max(0, start);
+    end = Math.min(end, data.length - 1);
+    if (start > end) {
+      reply.header('Content-Range', `bytes */${data.length}`);
+      await reply.code(416).send();
+      return;
+    }
+    reply.header('Content-Range', `bytes ${start}-${end}/${data.length}`);
+    await reply.code(206).send(request.method === 'HEAD' ? undefined : data.subarray(start, end + 1));
+    return;
+  }
+  reply.header('Content-Length', String(data.length));
+  await reply.code(200).send(request.method === 'HEAD' ? undefined : data);
+}
 
 /** Same rules as the global site's _headers, minus Google (the Iranian build loads nothing from abroad). */
 export const WEB_CSP =
@@ -122,6 +147,11 @@ export function makeWebHandler(distDir: string, landing?: { dir: string; hosts: 
     if (file) {
       const ext = path.extname(file).toLowerCase();
       reply.header('Content-Type', TYPES[ext] ?? 'application/octet-stream');
+      // Videos (the feeding clips on purrpose.ir): byte ranges, or iPhones won't play them.
+      if (ext === '.mp4' || ext === '.webm') {
+        await sendRanged(request, reply, await readFile(file));
+        return true;
+      }
       // Vite puts content hashes in /assets file names, so those never change.
       const immutable = request.url.startsWith('/assets/');
       reply.header('Cache-Control', immutable ? 'public, max-age=31536000, immutable' : 'no-cache');

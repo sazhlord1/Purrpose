@@ -78,8 +78,16 @@ if (/purrpose\.space|googleapis|gstatic/.test(html)) {
 // Leaderboard, monthly help, links to /deliveries, /contact and the blog.
 html = addExtras(html);
 
+// Files added here by hand (not in the landing repo) survive a re-sync: the Cafe Bazaar
+// logo and the feeding videos with their poster frames.
+const KEEP = ['icons/bazaar.png', 'media'];
+const keepDir = path.join(repoRoot, 'node_modules', '.landing-ir-keep');
+rmSync(keepDir, { recursive: true, force: true });
+for (const k of KEEP) if (existsSync(path.join(out, k))) cpSync(path.join(out, k), path.join(keepDir, k), { recursive: true });
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
+for (const k of KEEP) if (existsSync(path.join(keepDir, k))) cpSync(path.join(keepDir, k), path.join(out, k), { recursive: true });
+rmSync(keepDir, { recursive: true, force: true });
 writeFileSync(path.join(out, 'index.html'), html);
 
 cpSync(path.join(src, 'fonts'), path.join(out, 'fonts'), { recursive: true });

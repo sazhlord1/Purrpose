@@ -2,15 +2,21 @@
  * purrpose.ir extras on top of the synced landing page (applied by sync-landing-ir.mjs,
  * safe to run twice):
  *  - top-nav and footer links to the food delivery proofs, the blog and the contact page;
- *  - a home-page section with the top players (most pacts kept) and this month's help;
- *  - two more pages: /deliveries (photos and videos of food reaching shelters, posted from
- *    the app's admin panel) and /contact (a form that lands in the admin panel).
+ *  - the hero headline set as a justified block (three lines of equal width), its top
+ *    lined up with the text beside it;
+ *  - right under the showreel: the cats Purrpose has fed (framed portraits that open a page
+ *    with each cat's feeding video) next to this month's help;
+ *  - "street cats", not "shelter cats": that's where the food goes;
+ *  - more pages: /deliveries (photos and videos of feedings, posted from the app's admin
+ *    panel), /nazi and /nasnas (one fed cat each) and /contact (a form that lands in the
+ *    admin panel).
  *
  *   node scripts/landing-ir-extras.mjs apps/landing-ir     (re-apply by hand)
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { FED_CATS, naziSVG, nasnasSVG, nextSVG } from './landing-ir-fed.mjs';
 
 const SITE = 'https://purrpose.ir';
 const BLOG = 'https://blog.purrpose.ir';
@@ -30,21 +36,39 @@ const NAV_LINKS = [
 
 /** Shared by the home section and the two extra pages (served as /extras.css). */
 const CSS = `
-.x-board{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;align-items:start}
-@media (max-width:900px){.x-board{grid-template-columns:1fr}}
+#fed{padding-block:30px 6px}
+.x-fed{display:grid;grid-template-columns:1.3fr 1fr;gap:30px;align-items:center}
+@media (max-width:900px){.x-fed{grid-template-columns:1fr;gap:18px}}
+.x-cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:14px 0 54px}
+@media (max-width:520px){.x-cats{gap:10px;padding-bottom:58px}}
+.x-pc{position:relative;display:flex;flex-direction:column;color:inherit;text-decoration:none;outline:none;-webkit-tap-highlight-color:transparent}
+.x-pc{container-type:inline-size}
+.x-frame{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;background:#fff;border:2.5px solid var(--ink,#2b231f);border-radius:18px;box-shadow:5px 5px 0 var(--ink,#2b231f);padding:6.5cqw 6.5cqw 0;transition:transform .3s cubic-bezier(.34,1.56,.64,1),box-shadow .3s}
+.x-pc:hover .x-frame,.x-pc:focus-visible .x-frame{transform:translateY(-5px) rotate(-1.2deg);box-shadow:7px 10px 0 var(--ink,#2b231f)}
+.x-pc:nth-child(2):hover .x-frame,.x-pc:nth-child(2):focus-visible .x-frame{transform:translateY(-5px) rotate(1.2deg)}
+.x-pc:focus-visible .x-frame{outline:3px solid var(--orange,#e28743);outline-offset:4px}
+.x-clip{position:absolute;top:-4.5cqw;left:12%;width:9cqw;height:22cqw;z-index:2}
+.x-file{display:flex;justify-content:flex-start;align-items:center;font-size:max(6.6cqw,10.5px);font-weight:700;color:var(--ink-soft,#5a4e48);line-height:1.4;margin:0 1cqw 4cqw}
+.x-photo{position:relative;aspect-ratio:4/5;border:2px solid var(--ink,#2b231f);border-radius:3.5cqw;overflow:hidden;background:var(--bg,#e6edf2)}
+.x-photo::after{content:"";position:absolute;inset:0;background:linear-gradient(160deg,rgba(255,255,255,.35),transparent 45%);pointer-events:none}
+.x-photo img,.x-photo svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.x-stamp{position:absolute;top:6%;left:5%;z-index:1;transform:rotate(-13deg);border:2px solid #b83b32;color:#b83b32;border-radius:2.5cqw;padding:.4cqw 3cqw 1cqw;font-size:max(7.4cqw,10px);font-weight:900;line-height:1.5;background:rgba(255,255,255,.72)}
+.x-plate{display:flex;align-items:baseline;justify-content:space-between;gap:4px;padding:4.5cqw 1.5cqw 5.5cqw}
+.x-plate b{font-size:13cqw;font-weight:900;line-height:1.25}
+.x-plate span{font-size:max(7.2cqw,11px);color:var(--ink-soft,#5a4e48);white-space:nowrap}
+.x-next .x-photo{background:#efe7d8;background-image:radial-gradient(rgba(43,35,31,.13) 1.5px,transparent 2px);background-size:9px 9px}
+.x-next-t{position:absolute;left:24%;right:24%;top:55%;z-index:1;color:#fff;font-weight:900;font-size:max(7.6cqw,9.5px);line-height:1.45;text-align:center;white-space:nowrap;text-shadow:0 0 2px #2b231f,0 0 4px #2b231f}
+@media (max-width:520px){.x-next-t{left:16%;right:16%}}
+.x-next .x-plate b{color:var(--orange,#e28743)}
+.x-peek{position:absolute;left:3%;right:3%;top:calc(100% - 24px);z-index:0;background:var(--ink,#2b231f);color:#fff;font-size:13px;font-weight:700;line-height:1.6;text-align:center;border-radius:0 0 14px 14px;padding:32px 10px 10px;transform:translateY(-48px);opacity:0;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .2s;pointer-events:none}
+.x-pc:hover .x-peek,.x-pc:focus-visible .x-peek{transform:none;opacity:1}
+.x-peek .t{display:inline}.x-peek .s{display:none}
+@media (hover:none){.x-peek{transform:none;opacity:1;font-size:12px;padding:30px 4px 8px;white-space:nowrap}.x-peek .t{display:none}.x-peek .s{display:inline}}
+@media (hover:none) and (max-width:520px){.x-peek{font-size:11px;left:0;right:0}}
+@media (prefers-reduced-motion:reduce){.x-frame,.x-peek{transition:none}}
 .x-card{background:var(--paper-raised,#fff);border:2.5px solid var(--ink,#2b231f);border-radius:22px;box-shadow:5px 5px 0 var(--ink,#2b231f);padding:22px 22px 18px}
 .x-card h3{font-size:24px;margin:0 0 4px;line-height:1.5}
 .x-card .x-sub{color:var(--ink-soft,#5a4e48);margin:0 0 14px;font-size:15px}
-.x-leaders{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.x-leaders li{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:14px;background:var(--paper-tint,#fdfbf7);border:1.5px solid rgba(43,35,31,.14)}
-.x-leaders li:nth-child(1){background:#fff1d6;border-color:#e6b04f}
-.x-leaders li:nth-child(2){background:#f1f1ee}
-.x-leaders li:nth-child(3){background:#fbe7dc}
-.x-rank{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:50%;background:var(--ink,#2b231f);color:var(--paper,#fbf8f1);font-weight:900;font-size:15px}
-.x-leaders li:nth-child(-n+3) .x-rank{background:var(--orange,#e28743)}
-.x-name{flex:1;font-weight:700;font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.x-wins{font-weight:700;color:var(--ink-soft,#5a4e48);font-size:15px;white-space:nowrap}
-.x-wins b{color:var(--ink,#2b231f);font-size:18px}
 .x-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .x-stat{border:2px solid var(--ink,#2b231f);border-radius:16px;padding:14px 8px 10px;text-align:center;background:var(--paper-tint,#fdfbf7)}
 .x-stat .x-ico{font-size:28px;line-height:1}
@@ -128,6 +152,18 @@ footer .enamad{display:inline-flex;line-height:0}footer .enamad img{height:56px;
 .xp-box.on{display:grid}
 .xp-box img{max-width:100%;max-height:90vh;border-radius:14px;border:3px solid var(--paper)}
 .xp-cta{margin-top:30px;text-align:center}
+.x-back{display:block;width:max-content;font-weight:700;text-decoration:none;margin-bottom:8px;color:var(--ink-soft)}
+.xp-cat{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:34px;align-items:start;margin-top:26px}
+@media (max-width:760px){.xp-cat{grid-template-columns:1fr}}
+.xp-player{border:3px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);overflow:hidden;background:#000;aspect-ratio:9/16;max-height:78vh;margin-inline:auto;width:100%}
+.xp-player video{width:100%;height:100%;object-fit:cover;display:block}
+.xp-catside{display:grid;gap:18px;align-content:start;justify-items:start}
+.xp-catcard{width:min(240px,62vw)}
+.xp-facts{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;max-width:460px}
+.xp-facts div{border:2px solid var(--ink);border-radius:14px;background:var(--paper-raised);padding:8px 14px}
+.xp-facts dt{font-size:13px;color:var(--ink-soft)}
+.xp-facts dd{margin:0;font-weight:900;font-size:19px}
+.xp-firstcats{display:grid;grid-template-columns:repeat(2,minmax(0,200px));gap:18px;padding-bottom:50px}
 `;
 
 function navLinksHtml(current) {
@@ -182,52 +218,138 @@ function shell({ title, description, canonical, current, jsonLd, body, script })
 
 const FA_NUM = `function faN(n){return Number(n||0).toLocaleString('fa-IR')}`;
 
-const BOARD_SECTION = `
-  <section id="board" class="wrap" aria-labelledby="board-title">
-    <div class="sec-head">
-      <span class="eyebrow">سر قولشون موندن</span>
-      <h2 id="board-title">قهرمان‌های پرپس و کمک‌های این ماه.</h2>
-      <p>بیشترین قرارهای انجام‌شده، و غذایی که از قرارهای نیمه‌کاره به گربه‌های پناهگاه رسیده.</p>
-    </div>
-    <div class="x-board">
-      <div class="x-card">
-        <h3>🏆 برترین‌ها</h3>
-        <p class="x-sub">بیشترین قرار برده‌شده</p>
-        <ol class="x-leaders" id="x-leaders"><li class="x-skel"></li><li class="x-skel"></li><li class="x-skel"></li></ol>
-      </div>
-      <div class="x-card">
+const CLIP_SVG = `<svg class="x-clip" viewBox="0 0 22 52" aria-hidden="true"><path d="M7 18 V40 a4 4 0 0 0 8 0 V10 a7 7 0 0 0 -14 0 V42 a10 10 0 0 0 20 0 V18" fill="none" stroke="#8e8a86" stroke-width="2.6" stroke-linecap="round"/></svg>`;
+
+/** A fed cat's framed "personnel photo". On the home page it opens the cat's page. */
+export function catCard(c, { link = true } = {}) {
+  const inner = `<div class="x-frame">${CLIP_SVG}
+      <span class="x-file">پرونده‌ی ${c.file}</span>
+      <div class="x-photo" style="--bg:${c.bg}"><img src="/img/fed-${c.id}.svg" alt="${c.name}، گربه‌ی خیابونی، با یه کنسرو غذا" width="184" height="230"><span class="x-stamp">سیر شد</span></div>
+      <div class="x-plate"><b>${c.name}</b><span>${c.age}</span></div>
+    </div>`;
+  if (!link) return `<div class="x-pc x-static">${inner}</div>`;
+  return `<a class="x-pc" href="/${c.id}" aria-label="${c.name}: دیدن ویدیوی غذارسانی">${inner}
+    <span class="x-peek" aria-hidden="true"><span class="t">برای مشاهده غذارسانی کلیک کنید.</span><span class="s">دیدن غذارسانی ▸</span></span></a>`;
+}
+
+const NEXT_CARD = `<a class="x-pc x-next" href="${APP}" aria-label="گربه‌ی بعدی رو تو سیر کن! ورود به اپ">
+    <div class="x-frame">${CLIP_SVG}
+      <span class="x-file">پرونده‌ی ۰۰۳</span>
+      <div class="x-photo">__NEXT_SVG__<span class="x-next-t">گربه‌ی بعدی<br>رو تو<br>سیر کن!</span></div>
+      <div class="x-plate"><b>؟</b><span>؟ ساله</span></div>
+    </div></a>`;
+
+const MONTH_CARD = `
+      <div class="x-card x-month">
         <h3 id="x-month-title">🐾 کمک‌های این ماه</h3>
-        <p class="x-sub">غذای قرارهایی که انجام نشدن، برای گربه‌های پناهگاه</p>
+        <p class="x-sub">غذای قرارهایی که انجام نشدن، برای گربه‌های خیابونی</p>
         <div class="x-stats">
           <div class="x-stat"><div class="x-ico">🥫</div><b id="x-meals">—</b><span>کنسرو</span></div>
           <div class="x-stat"><div class="x-ico">🍚</div><b id="x-dry">—</b><span>کیلو غذای خشک</span></div>
           <div class="x-stat"><div class="x-ico">🩺</div><b id="x-vet">—</b><span>ویزیت دامپزشک</span></div>
         </div>
         <p class="x-total" id="x-total"></p>
-        <a class="x-link" href="/deliveries">عکس و ویدیوی غذارسانی‌ها ←</a>
-      </div>
+        <a class="x-link" href="/deliveries">همه‌ی غذارسانی‌ها ←</a>
+      </div>`;
+
+const FED_SECTION = `
+  <section id="fed" class="wrap" aria-labelledby="fed-title">
+    <div class="sec-head">
+      <span class="eyebrow">غذارسانی‌ها</span>
+      <h2 id="fed-title">گربه‌هایی که با پرپس سیر شدن.</h2>
+      <p>غذایی که از قرارهای نیمه‌کاره به گربه‌های خیابونی رسیده. روی هر گربه بزن تا ویدیوی غذارسانیش رو ببینی.</p>
+    </div>
+    <div class="x-fed">
+      <div class="x-cats">
+        ${FED_CATS.map(c => catCard(c)).join('\n        ')}
+        ${NEXT_CARD.replace('__NEXT_SVG__', nextSVG())}
+      </div>${MONTH_CARD}
     </div>
   </section>
 `;
 
-const BOARD_SCRIPT = `
+/** This month's help (the numbers come from the app's own records). */
+const FED_SCRIPT = `
 <script>
 (function(){
   ${FA_NUM}
-  var L=document.getElementById('x-leaders');if(!L)return;
-  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  var m=document.getElementById('x-meals');if(!m)return;
   fetch('/api/v1/public/site').then(function(r){return r.ok?r.json():null}).then(function(d){
-    if(!d){L.innerHTML='<li class="x-empty">فعلاً در دسترس نیست.</li>';return}
-    L.innerHTML=d.leaders.length?d.leaders.map(function(u,i){return '<li><span class="x-rank">'+faN(i+1)+'</span><span class="x-name">'+esc(u.name)+'</span><span class="x-wins"><b>'+faN(u.wins)+'</b> قرار</span></li>'}).join(''):'<li class="x-empty">هنوز کسی قراری رو تموم نکرده. اولین نفر تو باش!</li>';
+    if(!d)return;
     document.getElementById('x-month-title').textContent='🐾 کمک‌های '+d.month.name;
-    document.getElementById('x-meals').textContent=faN(d.month.meals);
+    m.textContent=faN(d.month.meals);
     document.getElementById('x-dry').textContent=faN(d.month.dryFood);
     document.getElementById('x-vet').textContent=faN(d.month.vetCare);
     var t=d.total;document.getElementById('x-total').textContent='از اول تا حالا: '+faN(t.meals)+' کنسرو، '+faN(t.dryFood)+' کیلو غذای خشک و '+faN(t.vetCare)+' ویزیت دامپزشک · '+faN(t.pactsKept)+' قرار انجام‌شده.';
-  }).catch(function(){L.innerHTML='<li class="x-empty">فعلاً در دسترس نیست.</li>'});
+  }).catch(function(){});
 })();
 </script>
 `;
+
+/**
+ * The hero headline as a justified block: every line is sized so its ink is exactly as wide
+ * as the column, the lines are stacked with equal gaps, and the block's first ink line sits
+ * level with the first line of the text beside it. Re-done on resize.
+ */
+const HERO_CSS = `<style>
+.hero-top{align-items:start}
+.hero h1.x-just{position:relative;margin:0}
+.hero h1.x-just .xl{display:block;white-space:nowrap}
+.hero h1.x-just .xl.o{color:var(--orange)}
+.hero h1.x-just.x-fit .xl{position:absolute;right:0;top:0;line-height:1}
+.hero h1.x-just:not(.x-fit){visibility:hidden}
+</style><noscript><style>.hero h1.x-just:not(.x-fit){visibility:visible}</style></noscript>`;
+
+const HERO_SCRIPT = `
+<script>
+(function(){
+  var h=document.querySelector('.hero h1.x-just');if(!h)return;
+  var side=document.querySelector('.hero .hero-side');
+  var lines=[].slice.call(h.querySelectorAll('.xl'));
+  var cx=document.createElement('canvas').getContext('2d');
+  function fit(){
+    h.style.marginTop='';if(side)side.style.marginTop='';
+    var W=h.clientWidth;if(!W)return;
+    var cs=getComputedStyle(h),fam=cs.fontFamily,wt=cs.fontWeight||'900';
+    var gap=W*0.035,y=0;
+    lines.forEach(function(el){
+      cx.font=wt+' 100px '+fam;cx.direction='rtl';cx.textAlign='right';cx.textBaseline='alphabetic';
+      var m=cx.measureText(el.textContent);
+      var k=W/(m.actualBoundingBoxLeft+m.actualBoundingBoxRight),fs=100*k;
+      var A=m.fontBoundingBoxAscent*k,D=m.fontBoundingBoxDescent*k,base=(fs-(A+D))/2+A;
+      el.style.fontSize=fs+'px';
+      el.style.right=(m.actualBoundingBoxRight*k)+'px';
+      el.style.top=(y+m.actualBoundingBoxAscent*k-base)+'px';
+      y+=(m.actualBoundingBoxAscent+m.actualBoundingBoxDescent)*k+gap;
+    });
+    h.style.height=(y-gap)+'px';
+    h.classList.add('x-fit');
+    // line the block up with the first line of the paragraph beside it (two-column layout only)
+    var p=side&&side.querySelector('p');
+    if(!p)return;
+    var sr=side.getBoundingClientRect(),hr=h.getBoundingClientRect();
+    if(Math.abs(sr.left-hr.left)<40||sr.top>hr.bottom)return;
+    var ps=getComputedStyle(p),pf=parseFloat(ps.fontSize),lh=parseFloat(ps.lineHeight)||pf*1.8;
+    cx.font=(ps.fontWeight||400)+' '+pf+'px '+ps.fontFamily;cx.direction='rtl';
+    var pm=cx.measureText(p.textContent.trim().split(/\\s+/).slice(0,5).join(' '));
+    var pInk=p.getBoundingClientRect().top+(lh-(pm.fontBoundingBoxAscent+pm.fontBoundingBoxDescent))/2+pm.fontBoundingBoxAscent-pm.actualBoundingBoxAscent;
+    var d=pInk-hr.top;
+    if(d>0)h.style.marginTop=d+'px';else side.style.marginTop=(-d)+'px';
+  }
+  var raf=0;function later(){cancelAnimationFrame(raf);raf=requestAnimationFrame(fit)}
+  (document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(function(){fit();setTimeout(fit,400)});
+  addEventListener('resize',later);
+})();
+</script>
+`;
+
+const HERO_H1_OLD = /<h1>انجامش بده،<br><span class="feed">یا یه گربه رو سیر کن\.<svg[\s\S]*?<\/svg><\/span><\/h1>/;
+const HERO_H1 =
+  '<h1 class="x-just" aria-label="انجامش بده، یا یه گربه رو سیر کن."><span class="xl">انجامش بده،</span><span class="xl o">یا یه گربه</span><span class="xl o">رو سیر کن.</span></h1>';
+
+/** purrpose.ir's own wording for the download paragraph (Android from Bazaar or as an APK). */
+const GET_FA_FROM = 'لازم نیست چیزی دانلود کنی. پرپس رو تو مرورگرت باز کن، به صفحه‌ی اصلی گوشیت اضافه‌ش کن و یه اتاق انتخاب کن: یه قرار، اتاق تمرکز یا یه پرونده برای کارآگاه.';
+const GET_FA_TO = 'روی اندروید پرپس رو از کافه‌بازار بگیر یا فایلش رو مستقیم دانلود کن. روی آیفون و کامپیوتر هم توی مرورگر کار می‌کنه و می‌تونی به صفحه‌ی اصلی گوشیت اضافه‌ش کنی. بعد یه اتاق انتخاب کن: یه قرار، اتاق تمرکز یا یه پرونده برای کارآگاه.';
 
 export function addExtras(html) {
   if (html.includes(MARK)) return html;
@@ -244,14 +366,20 @@ export function addExtras(html) {
   html = html.replace(/(<nav aria-label="Footer">[\s\S]*?)(<\/nav>)/, (_, a, b) =>
     `${a}${NAV_LINKS.map(([href, label, extra]) => `<a href="${href}"${extra}>${label}</a>`).join('')}${b}`,
   );
-  // Leaderboard + monthly help, right before the FAQ.
-  must(/<section id="faq"/, 'the FAQ section');
-  html = html.replace(/(\n\s*)<section id="faq"/, `${BOARD_SECTION}$1<section id="faq"`);
+  // Hero headline: a justified block, no underline.
+  must(HERO_H1_OLD, 'the hero headline');
+  html = html.replace(HERO_H1_OLD, HERO_H1);
+  // The fed cats + this month's help, right under the showreel.
+  must(/\n\s*<div class="marquee"/, 'the marquee under the showreel');
+  html = html.replace(/(\n\s*)<div class="marquee"/, `${FED_SECTION}$1<div class="marquee"`);
+  // The food goes to street cats.
+  html = html.replaceAll('گربه‌های پناهگاه', 'گربه‌های خیابونی');
+  if (html.includes(GET_FA_FROM)) html = html.replace(GET_FA_FROM, GET_FA_TO);
   html = html.replace(
     '</head>',
-    `<link rel="stylesheet" href="/extras.css">\n<style>.nav-links a.nav-x{white-space:nowrap}@media (max-width:820px){.nav .wrap{flex-wrap:wrap;row-gap:2px}.nav-links{order:3;width:100%;margin:0;justify-content:center;gap:18px;padding-bottom:6px}.nav-links a.nav-x{display:inline-block!important;font-size:14px}}</style>\n${MARK}\n</head>`,
+    `<link rel="stylesheet" href="/extras.css">\n<style>.nav-links a.nav-x{white-space:nowrap}@media (max-width:820px){.nav .wrap{flex-wrap:wrap;row-gap:2px}.nav-links{order:3;width:100%;margin:0;justify-content:center;gap:18px;padding-bottom:6px}.nav-links a.nav-x{display:inline-block!important;font-size:14px}}</style>\n${HERO_CSS}\n${MARK}\n</head>`,
   );
-  html = html.replace('</body>', `${BOARD_SCRIPT}</body>`);
+  html = html.replace('</body>', `${FED_SCRIPT}${HERO_SCRIPT}</body>`);
   return html;
 }
 
@@ -317,9 +445,17 @@ const DELIVERIES_BODY = `
   <section class="xp-hero">
     <span class="eyebrow">مدارک غذارسانی</span>
     <h1>غذاها واقعاً به گربه‌ها می‌رسه.</h1>
-    <p>هر بار که غذای قرارهای انجام‌نشده رو به پناهگاه‌ها می‌رسونیم، عکس و ویدیوش رو اینجا می‌ذاریم. شفاف، بدون اغراق.</p>
+    <p>هر بار که غذای قرارهای انجام‌نشده رو به گربه‌های خیابونی می‌رسونیم، عکس و ویدیوش رو اینجا می‌ذاریم. شفاف، بدون اغراق.</p>
   </section>
-  <div class="xp-posts" id="xp-posts"><div class="x-skel" style="height:220px"></div></div>
+  <div class="xp-posts">
+    <div class="xp-posts" id="xp-posts"></div>
+    <article class="x-card xp-post" id="first">
+      <h2>اولین غذارسانی: نازی و نسناس</h2>
+      <div class="xp-meta"><span>🐾 گربه‌های خیابونی</span><span>📅 آذر ۱۴۰۵</span><span class="xp-sum">۱ کنسرو</span></div>
+      <p class="cap">اولین گربه‌هایی که با پرپس سیر شدن: نازی، یه‌ساله با چشم‌های درشت، و نسناس، دوساله. روی هر کدوم بزن تا ویدیوی کاملش رو ببینی.</p>
+      <div class="xp-firstcats">__FED_CARDS__</div>
+    </article>
+  </div>
   <div class="xp-cta"><a class="xp-btn" href="/contact">پناهگاه هستید؟ با ما در تماس باشید ←</a></div>
 </div>
 <div class="xp-box" id="xp-box" role="dialog" aria-label="عکس بزرگ"><img alt=""></div>`;
@@ -335,7 +471,7 @@ const DELIVERIES_SCRIPT = `
   var P=document.getElementById('xp-posts');
   P.addEventListener('click',function(e){var b=e.target.closest('button[data-src]');if(!b)return;boxImg.src=b.getAttribute('data-src');box.classList.add('on')});
   fetch('/api/v1/public/deliveries').then(function(r){return r.ok?r.json():null}).then(function(d){
-    if(!d||!d.deliveries.length){P.innerHTML='<div class="x-card x-empty">اولین غذارسانی به‌زودی اینجا ثبت میشه. 🐾</div>';return}
+    if(!d||!d.deliveries.length){P.remove();return}
     P.innerHTML=d.deliveries.map(function(p){
       var media=p.media.map(function(m){
         return m.type.indexOf('video/')===0
@@ -348,11 +484,55 @@ const DELIVERIES_SCRIPT = `
         (p.caption?'<p class="cap">'+esc(p.caption)+'</p>':'')+
         (media?'<div class="xp-gallery">'+media+'</div>':'')+'</article>';
     }).join('');
-  }).catch(function(){P.innerHTML='<div class="x-card x-empty">فعلاً در دسترس نیست. کمی بعد دوباره سر بزن.</div>'});
+  }).catch(function(){P.remove()});
 })();`;
+
+/** One fed cat: its feeding video (no sound), its portrait and a few facts. */
+function catPage(c, other) {
+  return `
+<div class="wrap">
+  <section class="xp-hero">
+    <a class="x-back" href="/#fed">→ برگشت</a>
+    <span class="eyebrow">غذارسانی · پرونده‌ی ${c.file}</span>
+    <h1>${c.name} سیر شد.</h1>
+    <p>${c.story}</p>
+  </section>
+  <div class="xp-cat">
+    <div class="xp-player"><video src="/media/${c.id}.mp4" poster="/media/${c.id}.jpg" autoplay muted loop playsinline controls preload="auto" aria-label="ویدیوی غذا خوردن ${c.name}"></video></div>
+    <aside class="xp-catside">
+      <div class="xp-catcard">${catCard(c, { link: false })}</div>
+      <dl class="xp-facts">
+        <div><dt>اسم</dt><dd>${c.name}</dd></div>
+        <div><dt>سن</dt><dd>${c.age}</dd></div>
+        <div><dt>نشونی</dt><dd>${c.note}</dd></div>
+        <div><dt>غذا</dt><dd>کنسرو گربه</dd></div>
+      </dl>
+      <a class="xp-btn" href="${APP}">گربه‌ی بعدی رو تو سیر کن ←</a>
+      <a class="x-link" href="/${other.id}">${other.name} رو هم ببین ←</a>
+    </aside>
+  </div>
+</div>`;
+}
 
 export function writeExtraPages(out) {
   writeFileSync(path.join(out, 'extras.css'), CSS.trim() + '\n');
+  writeFileSync(path.join(out, 'img', 'fed-nazi.svg'), naziSVG());
+  writeFileSync(path.join(out, 'img', 'fed-nasnas.svg'), nasnasSVG());
+  const [nazi, nasnas] = FED_CATS;
+  for (const [c, other] of [[nazi, nasnas], [nasnas, nazi]]) {
+    writeFileSync(
+      path.join(out, `${c.id}.html`),
+      shell({
+        title: `${c.name} سیر شد · غذارسانی پرپس`,
+        description: `${c.name}، گربه‌ی خیابونی ${c.age}، با غذای قرارهای انجام‌نشده‌ی کاربران پرپس سیر شد. ویدیوی غذارسانی رو ببین.`,
+        canonical: `${SITE}/${c.id}`,
+        current: '/deliveries',
+        jsonLd: { '@context': 'https://schema.org', '@type': 'VideoObject', name: `${c.name} سیر شد`, description: `ویدیوی غذا خوردن ${c.name}، گربه‌ی خیابونی ${c.age}، با غذای پرپس.`, thumbnailUrl: `${SITE}/media/${c.id}.jpg`, contentUrl: `${SITE}/media/${c.id}.mp4`, uploadDate: '2026-11-26', inLanguage: 'fa' },
+        body: catPage(c, other),
+        script: '',
+      }),
+    );
+  }
   writeFileSync(
     path.join(out, 'contact.html'),
     shell({
@@ -368,12 +548,12 @@ export function writeExtraPages(out) {
   writeFileSync(
     path.join(out, 'deliveries.html'),
     shell({
-      title: 'مدارک غذارسانی به گربه‌های پناهگاه · پرپس',
-      description: 'عکس و ویدیوی غذاهایی که از قرارهای انجام‌نشده‌ی کاربران پرپس به گربه‌های پناهگاه رسیده.',
+      title: 'مدارک غذارسانی به گربه‌های خیابونی · پرپس',
+      description: 'عکس و ویدیوی غذاهایی که از قرارهای انجام‌نشده‌ی کاربران پرپس به گربه‌های خیابونی رسیده.',
       canonical: `${SITE}/deliveries`,
       current: '/deliveries',
       jsonLd: { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 'مدارک غذارسانی پرپس', url: `${SITE}/deliveries`, inLanguage: 'fa', isPartOf: { '@type': 'WebSite', name: 'پرپس', url: `${SITE}/` } },
-      body: DELIVERIES_BODY,
+      body: DELIVERIES_BODY.replace('__FED_CARDS__', FED_CATS.map(c => catCard(c)).join('')),
       script: DELIVERIES_SCRIPT,
     }),
   );

@@ -43,9 +43,16 @@ export async function listInbox(prisma: PrismaClient, userId: string): Promise<{
 }
 
 /**
- * A message from the team to one account or to every account. Each one also gets a push
- * ("You have a new message") on devices that allowed notifications.
+ * A message from the team to one account or to every account. Each one also gets a push on
+ * devices that allowed notifications: the message's title for Persian accounts (the team
+ * writes in Persian), "You have a new message" for the others.
  */
+function pushLine(title: string): string {
+  const t = title.trim();
+  if (!t) return 'شما یک پیام جدید دارید.';
+  return [...t].length > 110 ? `${[...t].slice(0, 108).join('')}…` : t;
+}
+
 export async function sendTeamMessage(
   prisma: PrismaClient,
   env: Env,
@@ -74,7 +81,7 @@ export async function sendTeamMessage(
           userId,
           locale => ({
             title: locale === 'fa' ? 'پرپس' : 'Purrpose',
-            body: locale === 'fa' ? 'شما یک پیام جدید دارید.' : 'You have a new message.',
+            body: locale === 'fa' ? pushLine(input.title) : 'You have a new message.',
             url: '/messages',
             tag: 'inbox',
           }),
