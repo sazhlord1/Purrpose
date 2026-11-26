@@ -57,8 +57,6 @@ const CSS = `
 .x-plate b{font-size:13cqw;font-weight:900;line-height:1.25}
 .x-plate span{font-size:max(7.2cqw,11px);color:var(--ink-soft,#5a4e48);white-space:nowrap}
 .x-next .x-photo{background:#efe7d8;background-image:radial-gradient(rgba(43,35,31,.13) 1.5px,transparent 2px);background-size:9px 9px}
-.x-next-t{position:absolute;left:24%;right:24%;top:55%;z-index:1;color:#fff;font-weight:900;font-size:max(7.6cqw,9.5px);line-height:1.45;text-align:center;white-space:nowrap;text-shadow:0 0 2px #2b231f,0 0 4px #2b231f}
-@media (max-width:520px){.x-next-t{left:16%;right:16%}}
 .x-next .x-plate b{color:var(--orange,#e28743)}
 .x-peek{position:absolute;left:3%;right:3%;top:calc(100% - 24px);z-index:0;background:var(--ink,#2b231f);color:#fff;font-size:13px;font-weight:700;line-height:1.6;text-align:center;border-radius:0 0 14px 14px;padding:32px 10px 10px;transform:translateY(-48px);opacity:0;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .2s;pointer-events:none}
 .x-pc:hover .x-peek,.x-pc:focus-visible .x-peek{transform:none;opacity:1}
@@ -235,7 +233,7 @@ export function catCard(c, { link = true } = {}) {
 const NEXT_CARD = `<a class="x-pc x-next" href="${APP}" aria-label="گربه‌ی بعدی رو تو سیر کن! ورود به اپ">
     <div class="x-frame">${CLIP_SVG}
       <span class="x-file">پرونده‌ی ۰۰۳</span>
-      <div class="x-photo">__NEXT_SVG__<span class="x-next-t">گربه‌ی بعدی<br>رو تو<br>سیر کن!</span></div>
+      <div class="x-photo">__NEXT_SVG__</div>
       <div class="x-plate"><b>؟</b><span>؟ ساله</span></div>
     </div></a>`;
 
@@ -307,11 +305,9 @@ const HERO_SCRIPT = `
   var side=document.querySelector('.hero .hero-side');
   var lines=[].slice.call(h.querySelectorAll('.xl'));
   var cx=document.createElement('canvas').getContext('2d');
-  function fit(){
-    h.style.marginTop='';if(side)side.style.marginTop='';
-    var W=h.clientWidth;if(!W)return;
-    var cs=getComputedStyle(h),fam=cs.fontFamily,wt=cs.fontWeight||'900';
-    var gap=W*0.035,y=0;
+  // Sets every line so its ink is W wide, stacked with equal gaps; returns the block's ink height.
+  function layout(W){
+    var cs=getComputedStyle(h),fam=cs.fontFamily,wt=cs.fontWeight||'900',gap=W*0.035,y=0;
     lines.forEach(function(el){
       cx.font=wt+' 100px '+fam;cx.direction='rtl';cx.textAlign='right';cx.textBaseline='alphabetic';
       var m=cx.measureText(el.textContent);
@@ -324,16 +320,28 @@ const HERO_SCRIPT = `
     });
     h.style.height=(y-gap)+'px';
     h.classList.add('x-fit');
-    // line the block up with the first line of the paragraph beside it (two-column layout only)
-    var p=side&&side.querySelector('p');
-    if(!p)return;
-    var sr=side.getBoundingClientRect(),hr=h.getBoundingClientRect();
-    if(Math.abs(sr.left-hr.left)<40||sr.top>hr.bottom)return;
-    var ps=getComputedStyle(p),pf=parseFloat(ps.fontSize),lh=parseFloat(ps.lineHeight)||pf*1.8;
-    cx.font=(ps.fontWeight||400)+' '+pf+'px '+ps.fontFamily;cx.direction='rtl';
-    var pm=cx.measureText(p.textContent.trim().split(/\\s+/).slice(0,5).join(' '));
-    var pInk=p.getBoundingClientRect().top+(lh-(pm.fontBoundingBoxAscent+pm.fontBoundingBoxDescent))/2+pm.fontBoundingBoxAscent-pm.actualBoundingBoxAscent;
-    var d=pInk-hr.top;
+    return y-gap;
+  }
+  // Where the ink of a text block's first / last line starts / ends, in page coordinates.
+  function inkEdge(el,last){
+    var st=getComputedStyle(el),f=parseFloat(st.fontSize),lh=parseFloat(st.lineHeight)||f*1.8;
+    cx.font=(st.fontWeight||400)+' '+f+'px '+st.fontFamily;cx.direction='rtl';cx.textAlign='right';
+    var words=el.textContent.trim().split(/\\s+/),m=cx.measureText((last?words.slice(-2):words.slice(0,5)).join(' '));
+    var lead=(lh-(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent))/2,r=el.getBoundingClientRect();
+    return last?r.bottom-lead-m.fontBoundingBoxDescent+m.actualBoundingBoxDescent:r.top+lead+m.fontBoundingBoxAscent-m.actualBoundingBoxAscent;
+  }
+  function fit(){
+    h.style.marginTop='';h.style.width='';if(side)side.style.marginTop='';
+    var col=h.clientWidth;if(!col)return;
+    var twoCols=side&&getComputedStyle(h.parentNode).gridTemplateColumns.trim().split(/\\s+/).length>1;
+    if(!twoCols){layout(col);return}
+    // Two columns: the block is exactly as tall as the text beside it, top and bottom.
+    var first=side.querySelector('p'),texts=side.querySelectorAll('p'),lastP=texts[texts.length-1];
+    var top=inkEdge(first,false),bottom=inkEdge(lastP,true);
+    var H0=layout(col),W=Math.min(col,col*(bottom-top)/H0);
+    h.style.width=W+'px';h.style.marginInlineStart='0';
+    layout(W);
+    var d=top-h.getBoundingClientRect().top;
     if(d>0)h.style.marginTop=d+'px';else side.style.marginTop=(-d)+'px';
   }
   var raf=0;function later(){cancelAnimationFrame(raf);raf=requestAnimationFrame(fit)}

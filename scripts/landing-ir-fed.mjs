@@ -131,13 +131,22 @@ export function nasnasSVG() {
 </svg>`;
 }
 
-/** The next cat: an ink silhouette, waiting for its can. */
+/**
+ * The next cat: an ink silhouette, drawn a little closer than the fed cats, with
+ * "گربه‌ی بعدی رو تو سیر کن!" written inside its body. The lines are sized and placed in
+ * the drawing's own units so they always sit within the body, at any card size: the widest
+ * line (5.2 em) is 94 units wide where the body is ~110 units wide.
+ */
 export function nextSVG() {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" aria-hidden="true">
+  const F = 18;
+  const lines = [['گربه‌ی بعدی', 189.6, 0.3], ['رو تو', 211.2, -0.3], ['سیر کن!', 232.8, 0.05]];
+  const text = lines.map(([s, y, dx]) => `<text x="${(120 - dx).toFixed(1)}" y="${y}">${s}</text>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="40 40 180 225" preserveAspectRatio="xMidYMid meet" role="img" aria-label="گربه‌ی بعدی رو تو سیر کن!">
   <g fill="#2B231F">
     <path d="M172,235 C198,234 212,216 212,188 C212,158 198,142 184,146 C174,149 170,160 174,168 C178,176 190,172 189,164" fill="none" stroke="#2B231F" stroke-width="14" stroke-linecap="round"/>
     <path d="${BODY}"/><path d="${EAR_L}" stroke="#2B231F" stroke-width="3.2" stroke-linejoin="round"/><path d="${EAR_R}" stroke="#2B231F" stroke-width="3.2" stroke-linejoin="round"/><path d="${HEAD}"/>
   </g>
+  <g fill="#FFFDF9" font-family="Anjoman, Tahoma, sans-serif" font-weight="900" font-size="${F}" text-anchor="middle" direction="rtl">${text}</g>
 </svg>`;
 }
 

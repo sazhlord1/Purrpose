@@ -1686,12 +1686,13 @@ html[dir="rtl"] .appbar span{margin-left:0;margin-right:8px}
         <a class="x-pc x-next" href="https://app.purrpose.ir" aria-label="گربه‌ی بعدی رو تو سیر کن! ورود به اپ">
     <div class="x-frame"><svg class="x-clip" viewBox="0 0 22 52" aria-hidden="true"><path d="M7 18 V40 a4 4 0 0 0 8 0 V10 a7 7 0 0 0 -14 0 V42 a10 10 0 0 0 20 0 V18" fill="none" stroke="#8e8a86" stroke-width="2.6" stroke-linecap="round"/></svg>
       <span class="x-file">پرونده‌ی ۰۰۳</span>
-      <div class="x-photo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 280" aria-hidden="true">
+      <div class="x-photo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="40 40 180 225" preserveAspectRatio="xMidYMid meet" role="img" aria-label="گربه‌ی بعدی رو تو سیر کن!">
   <g fill="#2B231F">
     <path d="M172,235 C198,234 212,216 212,188 C212,158 198,142 184,146 C174,149 170,160 174,168 C178,176 190,172 189,164" fill="none" stroke="#2B231F" stroke-width="14" stroke-linecap="round"/>
     <path d="M84,136 C70,160 56,190 58,225 C60,250 74,254 120,254 C166,254 180,250 182,225 C184,190 170,160 156,136 Z"/><path d="M66,96 L74,48 L94,88 Z" stroke="#2B231F" stroke-width="3.2" stroke-linejoin="round"/><path d="M174,96 L166,48 L146,88 Z" stroke="#2B231F" stroke-width="3.2" stroke-linejoin="round"/><path d="M68,106 C60,65 180,65 172,106 C176,142 154,152 120,152 C86,152 64,142 68,106 Z"/>
   </g>
-</svg><span class="x-next-t">گربه‌ی بعدی<br>رو تو<br>سیر کن!</span></div>
+  <g fill="#FFFDF9" font-family="Anjoman, Tahoma, sans-serif" font-weight="900" font-size="18" text-anchor="middle" direction="rtl"><text x="119.7" y="189.6">گربه‌ی بعدی</text><text x="120.3" y="211.2">رو تو</text><text x="120.0" y="232.8">سیر کن!</text></g>
+</svg></div>
       <div class="x-plate"><b>؟</b><span>؟ ساله</span></div>
     </div></a>
       </div>
@@ -2103,11 +2104,9 @@ const A={"cats":{"orange_INITIAL":"<svg viewBox=\"0 0 240 280\" role=\"img\" ari
   var side=document.querySelector('.hero .hero-side');
   var lines=[].slice.call(h.querySelectorAll('.xl'));
   var cx=document.createElement('canvas').getContext('2d');
-  function fit(){
-    h.style.marginTop='';if(side)side.style.marginTop='';
-    var W=h.clientWidth;if(!W)return;
-    var cs=getComputedStyle(h),fam=cs.fontFamily,wt=cs.fontWeight||'900';
-    var gap=W*0.035,y=0;
+  // Sets every line so its ink is W wide, stacked with equal gaps; returns the block's ink height.
+  function layout(W){
+    var cs=getComputedStyle(h),fam=cs.fontFamily,wt=cs.fontWeight||'900',gap=W*0.035,y=0;
     lines.forEach(function(el){
       cx.font=wt+' 100px '+fam;cx.direction='rtl';cx.textAlign='right';cx.textBaseline='alphabetic';
       var m=cx.measureText(el.textContent);
@@ -2120,16 +2119,28 @@ const A={"cats":{"orange_INITIAL":"<svg viewBox=\"0 0 240 280\" role=\"img\" ari
     });
     h.style.height=(y-gap)+'px';
     h.classList.add('x-fit');
-    // line the block up with the first line of the paragraph beside it (two-column layout only)
-    var p=side&&side.querySelector('p');
-    if(!p)return;
-    var sr=side.getBoundingClientRect(),hr=h.getBoundingClientRect();
-    if(Math.abs(sr.left-hr.left)<40||sr.top>hr.bottom)return;
-    var ps=getComputedStyle(p),pf=parseFloat(ps.fontSize),lh=parseFloat(ps.lineHeight)||pf*1.8;
-    cx.font=(ps.fontWeight||400)+' '+pf+'px '+ps.fontFamily;cx.direction='rtl';
-    var pm=cx.measureText(p.textContent.trim().split(/\s+/).slice(0,5).join(' '));
-    var pInk=p.getBoundingClientRect().top+(lh-(pm.fontBoundingBoxAscent+pm.fontBoundingBoxDescent))/2+pm.fontBoundingBoxAscent-pm.actualBoundingBoxAscent;
-    var d=pInk-hr.top;
+    return y-gap;
+  }
+  // Where the ink of a text block's first / last line starts / ends, in page coordinates.
+  function inkEdge(el,last){
+    var st=getComputedStyle(el),f=parseFloat(st.fontSize),lh=parseFloat(st.lineHeight)||f*1.8;
+    cx.font=(st.fontWeight||400)+' '+f+'px '+st.fontFamily;cx.direction='rtl';cx.textAlign='right';
+    var words=el.textContent.trim().split(/\s+/),m=cx.measureText((last?words.slice(-2):words.slice(0,5)).join(' '));
+    var lead=(lh-(m.fontBoundingBoxAscent+m.fontBoundingBoxDescent))/2,r=el.getBoundingClientRect();
+    return last?r.bottom-lead-m.fontBoundingBoxDescent+m.actualBoundingBoxDescent:r.top+lead+m.fontBoundingBoxAscent-m.actualBoundingBoxAscent;
+  }
+  function fit(){
+    h.style.marginTop='';h.style.width='';if(side)side.style.marginTop='';
+    var col=h.clientWidth;if(!col)return;
+    var twoCols=side&&getComputedStyle(h.parentNode).gridTemplateColumns.trim().split(/\s+/).length>1;
+    if(!twoCols){layout(col);return}
+    // Two columns: the block is exactly as tall as the text beside it, top and bottom.
+    var first=side.querySelector('p'),texts=side.querySelectorAll('p'),lastP=texts[texts.length-1];
+    var top=inkEdge(first,false),bottom=inkEdge(lastP,true);
+    var H0=layout(col),W=Math.min(col,col*(bottom-top)/H0);
+    h.style.width=W+'px';h.style.marginInlineStart='0';
+    layout(W);
+    var d=top-h.getBoundingClientRect().top;
     if(d>0)h.style.marginTop=d+'px';else side.style.marginTop=(-d)+'px';
   }
   var raf=0;function later(){cancelAnimationFrame(raf);raf=requestAnimationFrame(fit)}
